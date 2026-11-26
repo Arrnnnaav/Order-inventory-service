@@ -162,6 +162,7 @@ class OrderServiceTest {
         when(orders.findWithItems(7L)).thenReturn(Optional.of(order));
         when(orders.transition(7L, OrderStatus.PLACED, OrderStatus.CANCELLED)).thenReturn(1);
         when(orders.transition(7L, OrderStatus.PLACED, OrderStatus.PAID)).thenReturn(1);
+        when(products.release(anyLong(), anyInt())).thenReturn(1);
 
         service.cancel(7L);
         verify(products).release(1L, 2);
@@ -170,6 +171,17 @@ class OrderServiceTest {
         org.mockito.Mockito.clearInvocations(products);
         service.pay(7L);
         verify(products, never()).release(anyLong(), anyInt());
+    }
+
+    @Test
+    void cancelFailsLoudlyWhenAProductRowIsGone() {
+        var order = new Order("k11", "h", "cust-1");
+        order.addItem(1L, 2, 100);
+        when(orders.findWithItems(11L)).thenReturn(Optional.of(order));
+        when(orders.transition(11L, OrderStatus.PLACED, OrderStatus.CANCELLED)).thenReturn(1);
+        when(products.release(1L, 2)).thenReturn(0); // product row no longer exists
+
+        assertThatThrownBy(() -> service.cancel(11L)).isInstanceOf(Errors.StockReleaseFailed.class);
     }
 
     @Test

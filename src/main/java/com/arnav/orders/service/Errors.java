@@ -45,4 +45,12 @@ public final class Errors {
             super("Idempotency-Key " + key + " was already used with a different request");
         }
     }
+
+    /** The product a cancelled order reserved stock from no longer exists. */
+    public static class StockReleaseFailed extends RuntimeException {
+        public StockReleaseFailed(Long orderId, Long productId) {
+            super("Order " + orderId + ": could not release stock to product " + productId
+                    + " (the product row no longer exists)");
+        }
+    }
 }

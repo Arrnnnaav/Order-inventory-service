@@ -128,7 +128,14 @@ public class OrderService {
             if (to == OrderStatus.CANCELLED) {
                 items.stream()
                         .sorted(Comparator.comparing(OrderItem::getProductId))
-                        .forEach(i -> products.release(i.getProductId(), i.getQuantity()));
+                        .forEach(i -> {
+                            if (products.release(i.getProductId(), i.getQuantity()) == 0) {
+                                // The product row that was reserved from is gone -- restoring
+                                // stock is impossible. Roll back the whole cancellation (the
+                                // tx is still open) rather than silently lose the restock.
+                                throw new Errors.StockReleaseFailed(orderId, i.getProductId());
+                            }
+                        });
             }
             return orders.findWithItems(orderId).orElseThrow();
         });

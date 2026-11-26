@@ -60,6 +60,11 @@ public class ApiExceptionHandler {
         return body(HttpStatus.BAD_REQUEST, "validation_failed", e.getMessage());
     }
 
+    @ExceptionHandler(Errors.StockReleaseFailed.class)
+    ResponseEntity<Dtos.ErrorResponse> stockReleaseFailed(Errors.StockReleaseFailed e) {
+        return body(HttpStatus.INTERNAL_SERVER_ERROR, "stock_release_failed", e.getMessage());
+    }
+
     @ExceptionHandler(DataIntegrityViolationException.class)
     ResponseEntity<Dtos.ErrorResponse> integrity(DataIntegrityViolationException e) {
         return body(HttpStatus.CONFLICT, "conflict", "The request conflicts with existing data");
