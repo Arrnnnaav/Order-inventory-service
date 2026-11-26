@@ -29,9 +29,12 @@ public final class Dtos {
 
     public record LineRequest(@NotNull Long productId, @Min(1) int quantity) {}
 
+    /** 100: generous for a real order, small enough to bound DB/CPU work per request (abuse limit). */
+    public static final int MAX_LINES_PER_ORDER = 100;
+
     public record CreateOrderRequest(
             @NotBlank @Size(max = 100) String customerId,
-            @NotEmpty @Valid List<LineRequest> lines) {}
+            @NotEmpty @Size(max = MAX_LINES_PER_ORDER) @Valid List<LineRequest> lines) {}
 
     public record ItemResponse(Long productId, int quantity, long unitPriceCents) {}
 

@@ -76,6 +76,20 @@ class OrderControllerTest {
     }
 
     @Test
+    void tooManyLinesIs400() throws Exception {
+        StringBuilder lines = new StringBuilder();
+        for (int i = 1; i <= Dtos.MAX_LINES_PER_ORDER + 1; i++) {
+            if (i > 1) lines.append(',');
+            lines.append("{\"productId\":").append(i).append(",\"quantity\":1}");
+        }
+        String tooMany = "{\"customerId\":\"c1\",\"lines\":[" + lines + "]}";
+        mvc.perform(post("/orders").header("Idempotency-Key", "k").contentType(MediaType.APPLICATION_JSON).content(tooMany))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("validation_failed"));
+        verifyNoInteractions(service);
+    }
+
+    @Test
     void blankIdempotencyKeyIs400() throws Exception {
         mvc.perform(post("/orders").header("Idempotency-Key", "  ").contentType(MediaType.APPLICATION_JSON).content(BODY))
                 .andExpect(status().isBadRequest());
