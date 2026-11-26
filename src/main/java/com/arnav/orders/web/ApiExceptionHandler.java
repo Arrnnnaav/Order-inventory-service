@@ -65,8 +65,28 @@ public class ApiExceptionHandler {
         return body(HttpStatus.INTERNAL_SERVER_ERROR, "stock_release_failed", e.getMessage());
     }
 
+    /**
+     * One unqualified "conflict" used to cover every unique/check-constraint
+     * violation that reaches here -- including a duplicate SKU on product
+     * creation, which deserves its own clear error rather than a generic
+     * one. Postgres's own error detail always names the offending column
+     * (e.g. {@code Key (sku)=(...) already exists}), so matching on that is
+     * reliable without hardcoding a guessed constraint name.
+     */
     @ExceptionHandler(DataIntegrityViolationException.class)
     ResponseEntity<Dtos.ErrorResponse> integrity(DataIntegrityViolationException e) {
+        String detail = rootMessage(e);
+        if (detail.contains("(sku)")) {
+            return body(HttpStatus.CONFLICT, "duplicate_sku", "A product with this SKU already exists");
+        }
         return body(HttpStatus.CONFLICT, "conflict", "The request conflicts with existing data");
+    }
+
+    private static String rootMessage(Throwable e) {
+        Throwable root = e;
+        while (root.getCause() != null) {
+            root = root.getCause();
+        }
+        return root.getMessage() == null ? "" : root.getMessage();
     }
 }
