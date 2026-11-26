@@ -76,6 +76,24 @@ class OrderControllerTest {
     }
 
     @Test
+    void idempotencyKeyWithControlCharactersIs400() throws Exception {
+        mvc.perform(post("/orders").header("Idempotency-Key", "k\r\nX-Injected: evil")
+                        .contentType(MediaType.APPLICATION_JSON).content(BODY))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    void idempotencyConflictMessageDoesNotEchoTheKey() throws Exception {
+        when(service.place(eq("secret-value-123"), any())).thenThrow(new Errors.IdempotencyConflict());
+        mvc.perform(post("/orders").header("Idempotency-Key", "secret-value-123")
+                        .contentType(MediaType.APPLICATION_JSON).content(BODY))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.message", org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("secret-value-123"))));
+    }
+
+    @Test
     void tooManyLinesIs400() throws Exception {
         StringBuilder lines = new StringBuilder();
         for (int i = 1; i <= Dtos.MAX_LINES_PER_ORDER + 1; i++) {
@@ -129,7 +147,7 @@ class OrderControllerTest {
     @Test
     void domainErrorsMapToTheRightStatuses() throws Exception {
         when(service.place(eq("stock"), any())).thenThrow(new Errors.InsufficientStock(1L, 2));
-        when(service.place(eq("reuse"), any())).thenThrow(new Errors.IdempotencyConflict("reuse"));
+        when(service.place(eq("reuse"), any())).thenThrow(new Errors.IdempotencyConflict());
         when(service.get(99L)).thenThrow(new Errors.NotFound("Order 99"));
 
         mvc.perform(post("/orders").header("Idempotency-Key", "stock").contentType(MediaType.APPLICATION_JSON).content(BODY))

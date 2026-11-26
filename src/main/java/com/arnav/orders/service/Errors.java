@@ -39,10 +39,17 @@ public final class Errors {
         }
     }
 
-    /** Same Idempotency-Key reused for a different request body. */
+    /**
+     * Same Idempotency-Key reused for a different request body. The caller
+     * already knows which key they sent -- the message deliberately does
+     * not echo it back. It's caller-supplied, not a server secret, but it
+     * may contain sensitive or log-hostile text, and there's no reason to
+     * repeat it into a response (or, if this message is ever logged, a log
+     * line).
+     */
     public static class IdempotencyConflict extends RuntimeException {
-        public IdempotencyConflict(String key) {
-            super("Idempotency-Key " + key + " was already used with a different request");
+        public IdempotencyConflict() {
+            super("This Idempotency-Key was already used with a different request body");
         }
     }
 

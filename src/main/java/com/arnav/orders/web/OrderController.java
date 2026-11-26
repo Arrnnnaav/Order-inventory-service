@@ -6,6 +6,7 @@ import com.arnav.orders.service.OrderRequest;
 import com.arnav.orders.service.OrderService;
 import jakarta.validation.Valid;
 import java.time.Instant;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -25,6 +26,10 @@ public class OrderController {
 
     private static final int MAX_IDEMPOTENCY_KEY_LENGTH = 100;
     private static final int MAX_PAGE_SIZE = 100;
+    // Covers UUIDs and typical client-generated tokens; excludes whitespace,
+    // control characters, and anything that would be log-hostile if this
+    // key ever ends up in a log line.
+    private static final Pattern IDEMPOTENCY_KEY_CHARS = Pattern.compile("[A-Za-z0-9._:-]+");
 
     private final OrderService service;
 
@@ -42,6 +47,9 @@ public class OrderController {
         }
         if (idempotencyKey.length() > MAX_IDEMPOTENCY_KEY_LENGTH) {
             throw new Errors.BadRequest("Idempotency-Key must be at most " + MAX_IDEMPOTENCY_KEY_LENGTH + " characters");
+        }
+        if (!IDEMPOTENCY_KEY_CHARS.matcher(idempotencyKey).matches()) {
+            throw new Errors.BadRequest("Idempotency-Key may only contain letters, digits, '.', '_', ':' and '-'");
         }
         var request = new OrderRequest(body.customerId(),
                 body.lines().stream().map(l -> new OrderRequest.Line(l.productId(), l.quantity())).toList());

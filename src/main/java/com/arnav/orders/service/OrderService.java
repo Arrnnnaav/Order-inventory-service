@@ -66,7 +66,7 @@ public class OrderService {
 
     private PlacedOrder replay(Order existing, String hash) {
         if (!existing.getRequestHash().equals(hash)) {
-            throw new Errors.IdempotencyConflict(existing.getIdempotencyKey());
+            throw new Errors.IdempotencyConflict();
         }
         return new PlacedOrder(existing, false);
     }
