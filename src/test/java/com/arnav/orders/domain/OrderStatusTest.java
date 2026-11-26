@@ -12,7 +12,7 @@ class OrderStatusTest {
     @CsvSource({
         "PLACED, PAID, true",
         "PLACED, CANCELLED, true",
-        "PAID, CANCELLED, true",
+        "PAID, CANCELLED, false",
         "PAID, PLACED, false",
         "PAID, PAID, false",
         "PLACED, PLACED, false",
@@ -28,6 +28,14 @@ class OrderStatusTest {
     void cancelledIsTerminal() {
         for (OrderStatus next : OrderStatus.values()) {
             assertThat(OrderStatus.CANCELLED.canTransitionTo(next)).isFalse();
+        }
+    }
+
+    /** No refund flow exists; a paid order cannot be moved anywhere, including cancelled. */
+    @Test
+    void paidIsTerminal() {
+        for (OrderStatus next : OrderStatus.values()) {
+            assertThat(OrderStatus.PAID.canTransitionTo(next)).isFalse();
         }
     }
 }

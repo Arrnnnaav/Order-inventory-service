@@ -173,6 +173,17 @@ class OrderServiceTest {
     }
 
     @Test
+    void paidOrderCannotBeCancelledAndStockIsNotReleased() {
+        var order = mock(Order.class);
+        when(order.getStatus()).thenReturn(OrderStatus.PAID);
+        when(orders.findWithItems(10L)).thenReturn(Optional.of(order));
+
+        assertThatThrownBy(() -> service.cancel(10L)).isInstanceOf(Errors.InvalidTransition.class);
+        verify(orders, never()).transition(anyLong(), any(), any());
+        verify(products, never()).release(anyLong(), anyInt());
+    }
+
+    @Test
     void cancelledOrdersCannotBePaidAndPaidOrdersCannotBePaidAgain() {
         for (OrderStatus terminalish : List.of(OrderStatus.CANCELLED, OrderStatus.PAID)) {
             var order = mock(Order.class);

@@ -13,7 +13,7 @@ A small Spring Boot REST service for placing orders against limited stock. It ex
 | `POST /products` | Create a product with a SKU, price and stock |
 | `POST /orders` (header `Idempotency-Key`) | Reserve stock for every line and create the order. 201 when created, 200 when the same key is retried |
 | `POST /orders/{id}/pay` | `PLACED` to `PAID` |
-| `POST /orders/{id}/cancel` | `PLACED` or `PAID` to `CANCELLED`, returning the reserved stock |
+| `POST /orders/{id}/cancel` | `PLACED` to `CANCELLED`, returning the reserved stock. A `PAID` order cannot be cancelled -- no refund flow exists |
 | `GET /orders/{id}` | Order with its items |
 | `GET /orders?status=&from=&to=&page=&size=` | Newest-first search, served by a composite index |
 
@@ -71,4 +71,4 @@ A `curl` smoke test of the running service showed an idempotent retry returning 
 
 ## Not built (on purpose)
 
-Authentication, payments and refunds, a message queue, and per-warehouse stock. Cancelling a paid order restocks it but does not refund. There is no soft delete.
+Authentication, payments and refunds, a message queue, and per-warehouse stock. A paid order cannot be cancelled until a refund flow exists (2026-11-26: previously it could, restocking without refunding -- an inventory/payment divergence risk once real payment is added; see `docs/PROJECT_STUDY_GUIDE.md` section 5). There is no soft delete.

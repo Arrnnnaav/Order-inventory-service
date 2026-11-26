@@ -102,7 +102,11 @@ public class OrderService {
         return transition(orderId, OrderStatus.PAID);
     }
 
-    /** Cancelling returns the reserved stock in the same transaction. */
+    /**
+     * Cancelling returns the reserved stock in the same transaction. Only a
+     * {@code PLACED} order can be cancelled -- {@code PAID} is terminal
+     * (no refund flow exists; see {@link OrderStatus}).
+     */
     public Order cancel(Long orderId) {
         return transition(orderId, OrderStatus.CANCELLED);
     }
