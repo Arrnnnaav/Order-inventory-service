@@ -45,6 +45,11 @@ public class OrderService {
      * reservation) and it returns the winner's order.
      */
     public PlacedOrder place(String idempotencyKey, OrderRequest request) {
+        long distinctProducts = request.lines().stream().map(OrderRequest.Line::productId).distinct().count();
+        if (distinctProducts != request.lines().size()) {
+            throw new Errors.BadRequest(
+                    "lines must not repeat the same productId; combine quantities into one line");
+        }
         String hash = hash(request);
         var existing = orders.findByIdempotencyKey(idempotencyKey);
         if (existing.isPresent()) {

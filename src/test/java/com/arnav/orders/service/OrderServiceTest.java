@@ -86,6 +86,14 @@ class OrderServiceTest {
     }
 
     @Test
+    void duplicateProductIdInLinesIsRejected() {
+        assertThatThrownBy(() -> service.place("k-dup", request(1L, 2, 1L, 3)))
+                .isInstanceOf(Errors.BadRequest.class);
+        verify(products, never()).reserve(anyLong(), anyInt());
+        verify(orders, never()).saveAndFlush(any());
+    }
+
+    @Test
     void unknownProductIsNotFound() {
         when(products.findAllByIdIn(any())).thenReturn(List.of());
         assertThatThrownBy(() -> service.place("k3", request(99L, 1))).isInstanceOf(Errors.NotFound.class);
