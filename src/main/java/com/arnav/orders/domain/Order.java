@@ -54,9 +54,11 @@ public class Order {
         this.createdAt = Instant.now();
     }
 
+    /** @throws ArithmeticException if the line or running total would overflow {@code long}. */
     public void addItem(Long productId, int quantity, long unitPriceCents) {
+        long lineTotal = Math.multiplyExact(unitPriceCents, quantity);
+        totalCents = Math.addExact(totalCents, lineTotal);
         items.add(new OrderItem(this, productId, quantity, unitPriceCents));
-        totalCents += unitPriceCents * quantity;
     }
 
     public Long getId() { return id; }

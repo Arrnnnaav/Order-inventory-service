@@ -86,6 +86,17 @@ class OrderServiceTest {
     }
 
     @Test
+    void overflowingTotalIsRejectedNotSilentlyWrapped() {
+        var p1 = product(1, Long.MAX_VALUE);
+        when(products.findAllByIdIn(any())).thenReturn(List.of(p1));
+        when(products.reserve(anyLong(), anyInt())).thenReturn(1);
+
+        assertThatThrownBy(() -> service.place("k-overflow", request(1L, 2)))
+                .isInstanceOf(Errors.BadRequest.class);
+        verify(orders, never()).saveAndFlush(any());
+    }
+
+    @Test
     void duplicateProductIdInLinesIsRejected() {
         assertThatThrownBy(() -> service.place("k-dup", request(1L, 2, 1L, 3)))
                 .isInstanceOf(Errors.BadRequest.class);

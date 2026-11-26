@@ -89,7 +89,11 @@ public class OrderService {
             if (products.reserve(line.productId(), line.quantity()) == 0) {
                 throw new Errors.InsufficientStock(line.productId(), line.quantity());
             }
-            order.addItem(product.getId(), line.quantity(), product.getPriceCents());
+            try {
+                order.addItem(product.getId(), line.quantity(), product.getPriceCents());
+            } catch (ArithmeticException overflow) {
+                throw new Errors.BadRequest("Order total overflowed for product " + line.productId());
+            }
         }
         return orders.saveAndFlush(order);
     }
