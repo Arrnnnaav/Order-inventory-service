@@ -1,5 +1,7 @@
 # Order & Inventory Service
 
+**[End-to-end project study and interview guide](docs/PROJECT_STUDY_GUIDE.md)** — architecture walkthrough, risk review, 10-week study plan, CS topics, system design exercises, practical labs, and interview questions with answer outlines.
+
 A small Spring Boot REST service for placing orders against limited stock. It exists to get the hard parts of that problem right: never overselling under concurrency, making retries safe, and keeping order state changes valid.
 
 **Stack:** Java 21 · Spring Boot 4 · Spring Data JPA (Hibernate) · PostgreSQL 16 · Flyway · JUnit 5 · Mockito · Maven · Docker Compose
