@@ -50,6 +50,16 @@ public class ApiExceptionHandler {
         return body(HttpStatus.BAD_REQUEST, "missing_header", e.getHeaderName() + " header is required");
     }
 
+    @ExceptionHandler(Errors.InvalidRange.class)
+    ResponseEntity<Dtos.ErrorResponse> invalidRange(Errors.InvalidRange e) {
+        return body(HttpStatus.BAD_REQUEST, "invalid_range", e.getMessage());
+    }
+
+    @ExceptionHandler(Errors.BadRequest.class)
+    ResponseEntity<Dtos.ErrorResponse> badRequest(Errors.BadRequest e) {
+        return body(HttpStatus.BAD_REQUEST, "validation_failed", e.getMessage());
+    }
+
     @ExceptionHandler(DataIntegrityViolationException.class)
     ResponseEntity<Dtos.ErrorResponse> integrity(DataIntegrityViolationException e) {
         return body(HttpStatus.CONFLICT, "conflict", "The request conflicts with existing data");

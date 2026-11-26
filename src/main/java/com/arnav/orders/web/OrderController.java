@@ -1,6 +1,7 @@
 package com.arnav.orders.web;
 
 import com.arnav.orders.domain.OrderStatus;
+import com.arnav.orders.service.Errors;
 import com.arnav.orders.service.OrderRequest;
 import com.arnav.orders.service.OrderService;
 import jakarta.validation.Valid;
@@ -22,6 +23,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/orders")
 public class OrderController {
 
+    private static final int MAX_IDEMPOTENCY_KEY_LENGTH = 100;
+    private static final int MAX_PAGE_SIZE = 100;
+
     private final OrderService service;
 
     public OrderController(OrderService service) {
@@ -33,6 +37,12 @@ public class OrderController {
     public ResponseEntity<Dtos.OrderResponse> place(
             @RequestHeader("Idempotency-Key") String idempotencyKey,
             @Valid @RequestBody Dtos.CreateOrderRequest body) {
+        if (idempotencyKey.isBlank()) {
+            throw new Errors.BadRequest("Idempotency-Key must not be blank");
+        }
+        if (idempotencyKey.length() > MAX_IDEMPOTENCY_KEY_LENGTH) {
+            throw new Errors.BadRequest("Idempotency-Key must be at most " + MAX_IDEMPOTENCY_KEY_LENGTH + " characters");
+        }
         var request = new OrderRequest(body.customerId(),
                 body.lines().stream().map(l -> new OrderRequest.Line(l.productId(), l.quantity())).toList());
         var result = service.place(idempotencyKey, request);
@@ -62,6 +72,15 @@ public class OrderController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
+        if (page < 0) {
+            throw new Errors.BadRequest("page must not be negative");
+        }
+        if (size < 1 || size > MAX_PAGE_SIZE) {
+            throw new Errors.BadRequest("size must be between 1 and " + MAX_PAGE_SIZE);
+        }
+        if (from.isAfter(to)) {
+            throw new Errors.InvalidRange(from, to);
+        }
         var slice = service.search(status, from, to, page, size);
         return new Dtos.OrderPage(
                 slice.getContent().stream().map(Dtos.OrderSummary::of).collect(Collectors.toList()),

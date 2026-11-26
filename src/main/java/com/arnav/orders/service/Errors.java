@@ -1,10 +1,25 @@
 package com.arnav.orders.service;
 
 import com.arnav.orders.domain.OrderStatus;
+import java.time.Instant;
 
 /** Domain errors, mapped to HTTP statuses in web.ApiExceptionHandler. */
 public final class Errors {
     private Errors() {}
+
+    /** Search window where {@code from} is after {@code to}. */
+    public static class InvalidRange extends RuntimeException {
+        public InvalidRange(Instant from, Instant to) {
+            super("from (" + from + ") must not be after to (" + to + ")");
+        }
+    }
+
+    /** Request-parameter bounds the framework's own binding can't express (blank header, page/size range). */
+    public static class BadRequest extends RuntimeException {
+        public BadRequest(String message) {
+            super(message);
+        }
+    }
 
     public static class NotFound extends RuntimeException {
         public NotFound(String what) {

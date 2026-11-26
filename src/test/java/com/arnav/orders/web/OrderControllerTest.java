@@ -76,6 +76,43 @@ class OrderControllerTest {
     }
 
     @Test
+    void blankIdempotencyKeyIs400() throws Exception {
+        mvc.perform(post("/orders").header("Idempotency-Key", "  ").contentType(MediaType.APPLICATION_JSON).content(BODY))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    void negativePageIs400() throws Exception {
+        mvc.perform(get("/orders")
+                        .param("status", "PLACED")
+                        .param("from", "2026-01-01T00:00:00Z")
+                        .param("to", "2026-01-02T00:00:00Z")
+                        .param("page", "-1"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void sizeOver100Is400() throws Exception {
+        mvc.perform(get("/orders")
+                        .param("status", "PLACED")
+                        .param("from", "2026-01-01T00:00:00Z")
+                        .param("to", "2026-01-02T00:00:00Z")
+                        .param("size", "101"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void fromAfterToIs400() throws Exception {
+        mvc.perform(get("/orders")
+                        .param("status", "PLACED")
+                        .param("from", "2026-01-02T00:00:00Z")
+                        .param("to", "2026-01-01T00:00:00Z"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("invalid_range"));
+    }
+
+    @Test
     void domainErrorsMapToTheRightStatuses() throws Exception {
         when(service.place(eq("stock"), any())).thenThrow(new Errors.InsufficientStock(1L, 2));
         when(service.place(eq("reuse"), any())).thenThrow(new Errors.IdempotencyConflict("reuse"));
