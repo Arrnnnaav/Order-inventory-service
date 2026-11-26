@@ -15,7 +15,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * Measures the order-search query with and without idx_orders_status_created
+ * Measures the order-search query with and without idx_orders_status_created_id
  * on 500,000 seeded orders. Not part of `mvn test` / `mvn verify` (the name
  * matches neither pattern); run it explicitly:
  *
@@ -48,13 +48,13 @@ class SearchIndexBenchmarkBench {
         Instant to = Instant.now();
         Instant from = to.minus(7, ChronoUnit.DAYS);
 
-        jdbc.execute("DROP INDEX IF EXISTS idx_orders_status_created");
+        jdbc.execute("DROP INDEX IF EXISTS idx_orders_status_created_id");
         jdbc.execute("ANALYZE orders");
-        Result without = run("no index (status, created_at)", from, to);
+        Result without = run("no index (status, created_at, id)", from, to);
 
-        jdbc.execute("CREATE INDEX idx_orders_status_created ON orders (status, created_at DESC)");
+        jdbc.execute("CREATE INDEX idx_orders_status_created_id ON orders (status, created_at DESC, id DESC)");
         jdbc.execute("ANALYZE orders");
-        Result with = run("with idx_orders_status_created", from, to);
+        Result with = run("with idx_orders_status_created_id", from, to);
 
         String json = """
                 {

@@ -33,7 +33,14 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     @Query("update Order o set o.status = :to where o.id = :id and o.status = :from")
     int transition(@Param("id") Long id, @Param("from") OrderStatus from, @Param("to") OrderStatus to);
 
-    /** Served by idx_orders_status_created. Slice avoids a second COUNT query. */
-    Slice<Order> findByStatusAndCreatedAtBetweenOrderByCreatedAtDesc(
+    /**
+     * Served by idx_orders_status_created_id. Slice avoids a second COUNT query.
+     * Orders by {@code id DESC} too: {@code created_at} alone is not unique
+     * (same-millisecond inserts, or any future bulk-insert/clock-skew case),
+     * so ties would otherwise sort in an undefined, potentially different
+     * order between two identical requests -- breaking "page 2 never repeats
+     * a row from page 1."
+     */
+    Slice<Order> findByStatusAndCreatedAtBetweenOrderByCreatedAtDescIdDesc(
             OrderStatus status, Instant from, Instant to, Pageable pageable);
 }

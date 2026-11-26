@@ -146,7 +146,7 @@ public class OrderService {
     }
 
     public Slice<Order> search(OrderStatus status, Instant from, Instant to, int page, int size) {
-        return orders.findByStatusAndCreatedAtBetweenOrderByCreatedAtDesc(
+        return orders.findByStatusAndCreatedAtBetweenOrderByCreatedAtDescIdDesc(
                 status, from, to, PageRequest.of(page, Math.min(size, 100)));
     }
 
