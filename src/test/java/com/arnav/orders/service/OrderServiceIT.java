@@ -170,18 +170,22 @@ class OrderServiceIT {
     }
 
     @Test
-    void cancelRestoresStockAndAPaidOrderCanStillBeCancelled() {
+    void cancelRestoresStockOnceAndAPaidOrderCannotBeCancelled() {
         Product p = newProduct(10);
         var order = service.place("c1", buy(p.getId(), 4)).order();
         assertThat(stockOf(p.getId())).isEqualTo(6);
 
-        service.pay(order.getId());
         var cancelled = service.cancel(order.getId());
-
         assertThat(cancelled.getStatus()).isEqualTo(OrderStatus.CANCELLED);
         assertThat(stockOf(p.getId())).isEqualTo(10);
         assertThatThrownBy(() -> service.cancel(order.getId())).isInstanceOf(Errors.InvalidTransition.class);
         assertThat(stockOf(p.getId())).isEqualTo(10);  // a second cancel must not restock again
+
+        // PAID is terminal: there is no refund flow, so stock must stay with the paid order.
+        var paid = service.place("c2", buy(p.getId(), 4)).order();
+        service.pay(paid.getId());
+        assertThatThrownBy(() -> service.cancel(paid.getId())).isInstanceOf(Errors.InvalidTransition.class);
+        assertThat(stockOf(p.getId())).isEqualTo(6);
     }
 
     @Test

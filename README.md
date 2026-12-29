@@ -38,7 +38,7 @@ Errors are consistent JSON: 400 validation, 404 not found, 409 out of stock or i
 
 ```bash
 docker compose up -d          # PostgreSQL on :5434
-./mvnw test                   # 24 unit tests, no database
+./mvnw test                   # 41 unit tests, no database
 ./mvnw verify                 # + 7 integration tests against real PostgreSQL
 ```
 
@@ -70,6 +70,8 @@ A `curl` smoke test of the running service showed an idempotent retry returning 
 **6.3× at p50.** These timings include Hibernate and connection overhead on a laptop, so the database-only gain is larger. The query returns a `Slice`, so it skips the second `COUNT(*)` a `Page` would run. Full output is in `docs/benchmark.json`.
 
 *2026-11-26: the index gained a third column (`id DESC`, a pagination tie-breaker — see `docs/PROJECT_STUDY_GUIDE.md` section 5) and was renamed from `idx_orders_status_created`. The numbers above are from the benchmark's last real run against the two-column index and have not been re-measured against the three-column one; an extra equal-sort key on an already-covering index isn't expected to change a plain Index Scan meaningfully, but that's an expectation, not a re-measured fact — rerun `SearchIndexBenchmarkBench` against a disposable DB to confirm.*
+
+*2026-12-29: re-measured with the three-column index, three runs on a laptop that was busy with other work: p50 58.8 → 16.1 ms, 58.6 → 32.4 ms and 41.6 → 10.8 ms (1.8× to 3.9×). The plan is still an index scan with no sort. The table above stays as the last run on a quiet machine.*
 
 ## Not built (on purpose)
 
